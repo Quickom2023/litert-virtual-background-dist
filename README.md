@@ -121,8 +121,9 @@ await track.stopProcessor();
 ```
 
 A stream passed to `setSource()` stays yours: `stop()`/`dispose()` detach without stopping its tracks; only
-cameras opened by `startCamera()` are stopped. As with every canvas-based processor, the published video
-pauses while the tab is hidden (`requestAnimationFrame` stops).
+cameras opened by `startCamera()` are stopped. While the tab is hidden the loops run on a worker timer instead of
+`requestAnimationFrame`, so the published video keeps going; Chromium reads the camera track directly, other
+browsers depend on how often they refresh a hidden `<video>`.
 
 ## API
 
@@ -134,7 +135,7 @@ pauses while the tab is hidden (`requestAnimationFrame` stops).
 | `setRender(partial)` / `setBackgroundImage(img)` | effect, blur strength, colour, edge refinement, light wrap |
 | `setModel(id)` / `setBackend('webgpu' \| 'wasm' \| 'auto')` | switch at runtime |
 | `setFrameSync('auto' \| 'on' \| 'off')` | composite each matte with the frame it came from |
-| `setInference({pad, recurrent, gpuPreprocess, ...})` | pre-processing and recurrent-state options |
+| `setInference({pad, recurrent, gpuPreprocess, downscaleInput, ...})` | pre-processing and recurrent-state options |
 | `setMotionGate(on, threshold?, maxIdleMs?)` | skip inference while the picture is static |
 | `setMaxInferenceFps(n)` / `setThermalGuard(on)` / `setAutoDowngrade(on, budgetMs?)` | load management |
 | `outputStream(fps?)` | composited `MediaStream` |

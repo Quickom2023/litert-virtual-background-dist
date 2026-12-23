@@ -186,4 +186,3 @@ exercises the iOS-style in-thread fallback.
 | WebGPU missing on a LAN URL (`http://192.168…`) | insecure origin: browsers hide WebGPU and the camera — use https (`@vitejs/plugin-basic-ssl`) or localhost |
 | `stats.wasmThreads === false` | page not cross-origin isolated (headers above), or Safari (no relaxed SIMD) |
 | Firefox uses WASM although WebGPU exists | intended: Firefox's WebGPU completion waits poll at 100 ms; WASM is faster there |
-| Published video freezes when the tab is hidden | canvas capture runs on `requestAnimationFrame`, like every canvas-based processor |
