@@ -120,6 +120,10 @@ processor.pick;                                // 'litert' | 'fallback' | null b
 await track.stopProcessor();
 ```
 
+In Chromium the processor also composites in a worker and writes to the track directly, so a GPU kept busy (a model
+compiling, a second engine) does not hold the page. `VirtualBackground.create({offscreenFps: 30})` does the same
+outside LiveKit; the result is then in `outputStream()` only, not on `canvas`. `stats.compositorWorker` tells.
+
 A stream passed to `setSource()` stays yours: `stop()`/`dispose()` detach without stopping its tracks; only
 cameras opened by `startCamera()` are stopped. While the tab is hidden the loops run on a worker timer instead of
 `requestAnimationFrame`, so the published video keeps going; Chromium reads the camera track directly, other
