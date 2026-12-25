@@ -21,8 +21,9 @@ and model licensing stay with the application.
 | **Peer dependency** | `@litertjs/core` |
 | **Model files** | `.tflite` files reachable from the page (a `modelsPath` prefix or full URLs) |
 
-Firefox is automatically put on WASM: its WebGPU resolves completion waits on a ~100 ms poll, which caps
-readback-based inference at ~10 fps regardless of model size. See *Fallback engine* for handling this.
+Firefox looks for finished WebGPU work on a ~100 ms timer, but also whenever work is submitted. `probeWebGpu()` finds
+that out (`probe.nudge`) and inference then submits nothing every few ms while it waits: 24 ms instead of 88 ms for
+RVM 320x192 on a Radeon RX 560. A browser where that does not help is put on WASM. See *Fallback engine*.
 
 ## Install
 
@@ -71,7 +72,7 @@ const vb = await VirtualBackground.create({
 await vb.setSource(await navigator.mediaDevices.getUserMedia({video: true}));
 vb.setRender({effect: 'image'});
 vb.setBackgroundImage(await createImageBitmap(file));
-const stream = vb.outputStream(30);            // composited MediaStream for WebRTC / MediaRecorder
+const stream = vb.outputStream();              // composited MediaStream for WebRTC / MediaRecorder
 ```
 
 `ModelSpec` fields: `file`, `scale`, `offset`, optional `width`/`height`/`layout` (checked against the file),
@@ -80,7 +81,7 @@ recurrent models (state in, state out) are wired automatically by tensor shape.
 
 ## Fallback engine
 
-Where WebGPU is unusable - Firefox, no adapter, older iOS Safari - an application that already has a lighter
+Where WebGPU is unusable - no adapter, older iOS Safari - an application that already has a lighter
 processor can hand it over and keep talking to one object:
 
 ```ts
@@ -138,11 +139,11 @@ browsers depend on how often they refresh a hidden `<video>`.
 | `processImage(image)` | one-shot matte for a still, returns a summary |
 | `setRender(partial)` / `setBackgroundImage(img)` | effect, blur strength, colour, edge refinement, light wrap |
 | `setModel(id)` / `setBackend('webgpu' \| 'wasm' \| 'auto')` | switch at runtime |
-| `setFrameSync('auto' \| 'on' \| 'off')` | composite each matte with the frame it came from |
+| `setFrameSync('auto' \| 'on' \| 'off')` | composite each matte with the frame it came from; `auto` does so up to ~60 ms per matte, else the edge trails behind movement |
 | `setInference({pad, recurrent, gpuPreprocess, downscaleInput, ...})` | pre-processing and recurrent-state options |
 | `setMotionGate(on, threshold?, maxIdleMs?)` | skip inference while the picture is static |
 | `setMaxInferenceFps(n)` / `setThermalGuard(on)` / `setAutoDowngrade(on, budgetMs?)` | load management |
-| `outputStream(fps?)` | composited `MediaStream` |
+| `outputStream(fps?)` | composited `MediaStream`; without `fps` every drawn picture is a frame |
 | `stats` | live model, backend, fps, timings, gate ratio, throttle state |
 | `stop()` / `dispose()` | |
 
